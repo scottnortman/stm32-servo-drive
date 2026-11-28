@@ -8,8 +8,32 @@
 #include "current_feedback.h"
 #include "config.h"
 #include "repo_motor_profile.h"
+#ifdef REPO_VELOCITY_24V
+#include "bench_console.h"
+// Same RX ring/error handling and BRR as the existing binary tuning frontend.
+void USART2_IRQHandler(void)
+{
+    const uint32_t sr=USART2->SR;
+    if(sr&(USART_SR_RXNE|USART_SR_ORE|USART_SR_FE|USART_SR_NE|USART_SR_PE))
+        bench_console_rx((uint8_t)USART2->DR,
+            (sr&(USART_SR_ORE|USART_SR_FE|USART_SR_NE|USART_SR_PE))!=0);
+}
+static void console_uart_service(void)
+{
+    for(unsigned n=0;n<16 && (USART2->SR&USART_SR_TXE);++n) {
+        uint8_t byte;if(!bench_console_tx(&byte))break;
+        USART2->DR=byte;
+    }
+}
+#endif
 #ifdef REPO_MOTION_24V
 #include "hall_inputs.h"
+#endif
+#ifdef REPO_FEEDBACK_24V
+#include "hall_capture_stm32.h"
+#ifdef REPO_ENCODER_24V
+#include "repo_encoder_feedback.h"
+#endif
 #endif
 #ifdef REPO_CURRENT_TUNING
 #include "repo_tune_link.h"
@@ -46,6 +70,10 @@ volatile uint32_t g_repo_fault_capture_status,g_repo_fault_capture_cycles,g_repo
 volatile uint32_t g_repo_fault_spi_check,g_repo_fault_gpio_b,g_repo_fault_at_tick;
 volatile uint32_t g_repo_ocp_control;
 volatile uint32_t g_repo_ocp_first,g_repo_ocp_verify_first;
+#ifdef REPO_FEEDBACK_24V
+volatile uint32_t g_repo_raw_trip_adc[3],g_repo_raw_trip_low,g_repo_raw_trip_high;
+volatile uint32_t g_repo_raw_trip_status,g_repo_raw_trip_tick;
+#endif
 #endif
 volatile float g_repo_theta,g_repo_voltage,g_repo_phase_amps[3];
 #ifdef REPO_CURRENT_5000MA
@@ -152,6 +180,14 @@ void repo_ADC_IRQHandler(void)
 {
     if (ADC1->SR & ADC_SR_AWD)
     {
+#ifdef REPO_FEEDBACK_24V
+        if(running) {
+            g_repo_raw_trip_status=ADC1->SR;g_repo_raw_trip_tick=g_repo_timer_events;
+            g_repo_raw_trip_low=ADC1->LTR;g_repo_raw_trip_high=ADC1->HTR;
+            g_repo_raw_trip_adc[0]=ADC1->JDR1;g_repo_raw_trip_adc[1]=ADC1->JDR2;
+            g_repo_raw_trip_adc[2]=ADC1->JDR3;
+        }
+#endif
         if (running) { stop_drive(RAW_STOP); }
         ADC1->SR=~ADC_SR_AWD;
     }
@@ -188,6 +224,9 @@ void TIM1_UP_TIM10_IRQHandler(void)
 #endif
         return;
     }
+#ifdef REPO_VELOCITY_24V
+    if(!repo_tune_feedback_ok(g_repo_timer_events)) {stop_drive(11u);return;}
+#endif
     if (!current_feedback_sample_valid()) { stop_drive(ADC_STOP); return; }
     float amps[3];
     current_feedback_get_phase_amps(&amps[0],&amps[1],&amps[2]);
@@ -359,13 +398,26 @@ int main(void)
     RCC->APB1ENR|=RCC_APB1ENR_USART2EN;
     GPIOA->MODER=(GPIOA->MODER & ~((3u<<4)|(3u<<6)))|(2u<<4)|(2u<<6);
     GPIOA->AFR[0]=(GPIOA->AFR[0] & ~((15u<<8)|(15u<<12)))|(7u<<8)|(7u<<12);
+#ifdef REPO_VELOCITY_24V
+    USART2->BRR=54u; // 50MHz /54=925926 baud, +0.47% from921600.
+    USART2->CR1=USART_CR1_UE|USART_CR1_TE|USART_CR1_RE|USART_CR1_RXNEIE;
+    bench_console_service=console_uart_service;
+    NVIC_SetPriority(USART2_IRQn,6u);NVIC_EnableIRQ(USART2_IRQn);
+#else
     USART2->BRR=50000000u/115200u; USART2->CR1=USART_CR1_UE|USART_CR1_TE;
+#endif
 #ifdef REPO_CURRENT_TUNING
     repo_tune_init();
 #endif
     SysTick_Config(SystemCoreClock/1000u); NVIC_SetPriority(SysTick_IRQn,3u);
     CoreDebug->DEMCR|=CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CYCCNT=0u; DWT->CTRL|=DWT_CTRL_CYCCNTENA_Msk;
+#ifdef REPO_FEEDBACK_24V
+    hall_capture_stm32_init();
+#ifdef REPO_ENCODER_24V
+    repo_encoder_feedback_init();
+#endif
+#endif
 #ifdef REPO_MCUVIEWER
     const bool recorder_ok=repo_tune_recorder_self_test();
 #endif
@@ -441,7 +493,11 @@ int main(void)
         || !recorder_ok
 #endif
 #ifdef REPO_MOTION_24V
+#ifdef REPO_FEEDBACK_24V
+        || !hall_capture_stm32_config_ok()
+#else
         || (GPIOB->MODER & HALL_GPIO_MASK)!=0u
+#endif
         || (GPIOB->PUPDR & HALL_GPIO_MASK)!=HALL_GPIO_PULLUPS
 #endif
 #ifdef REPO_RECIPROCAL
@@ -544,7 +600,11 @@ int main(void)
 #endif
 #ifdef REPO_MCUVIEWER
 #ifdef REPO_MOTION_24V
+#ifdef REPO_FEEDBACK_24V
+    uart_text("Secure unloaded motor.24V fixed/3A input limit.Bounded Hall speed measurement; USER arm.\r\n");
+#else
     uart_text("Secure unloaded motor.24V fixed/2A input limit.Halls observed on PB6/7/8 with3.3V internal pulls.\r\n");
+#endif
 #elif defined(REPO_TUNING_24V)
     uart_text("Secure unloaded motor.24V fixed/0.25A input limit for INITIAL0.5A test.Halls disconnected.\r\n");
 #else

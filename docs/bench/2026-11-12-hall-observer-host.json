@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-12",
+  "interface": "0x10016",
+  "state": "Software verified, not flashed or motor validated",
+  "shadow_only": true,
+  "parameters": {
+    "bandwidth_parameter_hz": 4,
+    "update_hz": 1000,
+    "speed_range_rpm": 1000,
+    "velocity_slew_bound_rad_s2": 150,
+    "age_limit_us": 500000,
+    "coast_time_s": 0.15
+  },
+  "scenario_names": {
+    "0": "ideal constant30RPM",
+    "1": "30 to-30RPM with500ms reversal ramp",
+    "2": "unequal sector widths0.6..1.4 nominal",
+    "3": "20Hz sub-sector boundary dither, true peak6RPM",
+    "4": "30RPM with100us event timestamp jitter"
+  },
+  "metrics": [
+    {
+      "scenario": 0,
+      "calibrated": true,
+      "steady_rms_rpm": 0.00356,
+      "peak_rpm": 32.33096,
+      "max_1ms_step_rpm": 0.33693,
+      "startup_t90_ms": 308,
+      "reversal_rms_rpm": 0.0,
+      "reversal_zero_delay_ms": 0
+    },
+    {
+      "scenario": 1,
+      "calibrated": true,
+      "steady_rms_rpm": 0.00281,
+      "peak_rpm": 32.33096,
+      "max_1ms_step_rpm": 0.33693,
+      "startup_t90_ms": 308,
+      "reversal_rms_rpm": 9.13424,
+      "reversal_zero_delay_ms": 50
+    },
+    {
+      "scenario": 4,
+      "calibrated": true,
+      "steady_rms_rpm": 0.00864,
+      "peak_rpm": 32.34547,
+      "max_1ms_step_rpm": 0.33283,
+      "startup_t90_ms": 308,
+      "reversal_rms_rpm": 0.0,
+      "reversal_zero_delay_ms": 0
+    },
+    {
+      "scenario": 3,
+      "calibrated": true,
+      "steady_rms_rpm": 4.24264,
+      "peak_rpm": 0.0,
+      "max_1ms_step_rpm": 0.0,
+      "startup_t90_ms": 0,
+      "reversal_rms_rpm": 0.0,
+      "reversal_zero_delay_ms": 0
+    },
+    {
+      "scenario": 2,
+      "calibrated": true,
+      "steady_rms_rpm": 0.00342,
+      "peak_rpm": 32.14234,
+      "max_1ms_step_rpm": 0.37269,
+      "startup_t90_ms": 300,
+      "reversal_rms_rpm": 0.0,
+      "reversal_zero_delay_ms": 0
+    },
+    {
+      "scenario": 2,
+      "calibrated": false,
+      "steady_rms_rpm": 5.08301,
+      "peak_rpm": 36.48973,
+      "max_1ms_step_rpm": 0.37267,
+      "startup_t90_ms": 294,
+      "reversal_rms_rpm": 0.0,
+      "reversal_zero_delay_ms": 0
+    }
+  ],
+  "metric_windows": "Steady RMS excludes first1.5s; reversal steady RMS uses time>4s. Transient reversal RMS uses2.5..4s.",
+  "limitations": [
+    "Synthetic known truth; no measured motor bandwidth",
+    "Dither outputzero is unresolved motion, not accurate standstill; velocity-valid flag stays false",
+    "Calibrated synthetic geometry known exactly; actual GEMS geometry remains nominal/uncalibrated",
+    "No torque/current prediction; GEMS mechanics not identified",
+    "Observer remains shadow-only; controller and fast commutation use their existing estimate"
+  ],
+  "validation": {
+    "upstream_host": "23 tests /42 checks PASS",
+    "tuning": "Full ASan/UBSan PASS including queue concurrency, wrap, source/stop/NV guards",
+    "ARM": "All affected targets build PASS",
+    "compiled_capture": "PASS",
+    "compiled_fault_irq": "4 nFAULT cases and stale-control stop11 PASS",
+    "compiled_SPI": "10 bounded status-reader cases PASS",
+    "viewer": "Offline20-slot contract PASS; every current/control/feedback variable plot-sampled"
+  },
+  "plot": "docs\\bench\\current-tuning\\hall-observer-host-20261112.png",
+  "trace": "outputs\\tuning\\observer-shadow-v1\\known-motion.csv"
+}

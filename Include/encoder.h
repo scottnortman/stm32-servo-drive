@@ -2,6 +2,7 @@
 // STM32F411RE bare metal
 
 #pragma once
+#include <stdbool.h>
 #include <stdint.h>
 
 // =============================================================================
@@ -22,6 +23,10 @@ extern volatile EncoderState encoder;
 // =============================================================================
 void    encoder_init(void);
 void    encoder_update(uint32_t timestamp_ms);
+
+// TIM2-only acquisition for the GEMS bench, independent of the AKM scale.
+void    encoder_counter_init(bool capture_index);
+bool    encoder_take_index(uint32_t *count, bool *overrun);
 
 int32_t encoder_get_position(void);
 int32_t encoder_get_velocity(void);

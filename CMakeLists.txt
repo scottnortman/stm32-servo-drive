@@ -13,6 +13,7 @@ add_executable(fw.elf
     src/spi.c
     src/protocol.c
     src/encoder.c
+    src/count_window.c
     src/control.c
     src/drive.c
     src/loops.c
@@ -765,3 +766,40 @@ add_custom_command(TARGET repo-current-motion-24v.elf POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:repo-current-motion-24v.elf> ${CMAKE_BINARY_DIR}/repo-current-motion-24v.hex
     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:repo-current-motion-24v.elf> ${CMAKE_BINARY_DIR}/repo-current-motion-24v.bin
     COMMAND ${CMAKE_SIZE} $<TARGET_FILE:repo-current-motion-24v.elf>)
+
+# Hall measurement commissioning: shared board/current PI/ADC/PWM/trajectory;
+# TIM4 edge timestamps and modular estimator are observation only at this stage.
+add_executable(repo-hall-feedback-24v.elf ${REPO_TUNING_SOURCES}
+    src/count_window.c src/position_feedback.c src/hall_feedback.c src/hall_capture_stm32.c)
+get_target_property(REPO_FEEDBACK_LINK_OPTIONS repo-current-tuning.elf LINK_OPTIONS)
+list(TRANSFORM REPO_FEEDBACK_LINK_OPTIONS REPLACE "repo-current-tuning.map" "repo-hall-feedback-24v.map")
+target_include_directories(repo-hall-feedback-24v.elf PRIVATE ${DRV_BRINGUP_INCLUDES} third_party/mcuviewer_recorder)
+target_compile_definitions(repo-hall-feedback-24v.elf PRIVATE STM32F411xE REPO_MOTOR_BENCH REPO_RECIPROCAL REPO_CURRENT_5000MA REPO_CURRENT_6250MA REPO_CURRENT_TUNING REPO_MCUVIEWER REPO_TUNING_24V REPO_MOTION_24V REPO_FEEDBACK_24V SHUNT_GAIN=20.0f)
+target_compile_options(repo-hall-feedback-24v.elf PRIVATE ${DRV_BRINGUP_COMPILE_OPTIONS})
+target_link_options(repo-hall-feedback-24v.elf PRIVATE ${REPO_FEEDBACK_LINK_OPTIONS})
+target_link_libraries(repo-hall-feedback-24v.elf PRIVATE gcc m)
+set_property(TARGET repo-hall-feedback-24v.elf APPEND PROPERTY LINK_DEPENDS ${CMAKE_SOURCE_DIR}/linker/memory-tuning.ld)
+set_source_files_properties(src/hall_capture_stm32.c src/hall_feedback.c src/position_feedback.c src/count_window.c PROPERTIES COMPILE_OPTIONS "-O2")
+add_custom_command(TARGET repo-hall-feedback-24v.elf POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:repo-hall-feedback-24v.elf> ${CMAKE_BINARY_DIR}/repo-hall-feedback-24v.hex
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:repo-hall-feedback-24v.elf> ${CMAKE_BINARY_DIR}/repo-hall-feedback-24v.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:repo-hall-feedback-24v.elf>)
+
+# Separate bounded Hall-angle / velocity commissioning profile. Reuses the
+# measured feedback source, existing velocity PI entry point and current stack.
+get_target_property(REPO_VELOCITY_SOURCES repo-hall-feedback-24v.elf SOURCES)
+add_executable(repo-velocity-24v.elf ${REPO_VELOCITY_SOURCES} src/velocity_bench.c src/hall_angle.c src/tracking_observer.c src/hall_tracking.c src/trap_gen.c src/bench_console.c src/encoder.c src/repo_encoder_feedback.c)
+get_target_property(REPO_VELOCITY_DEFINITIONS repo-hall-feedback-24v.elf COMPILE_DEFINITIONS)
+get_target_property(REPO_VELOCITY_LINK_OPTIONS repo-hall-feedback-24v.elf LINK_OPTIONS)
+list(TRANSFORM REPO_VELOCITY_LINK_OPTIONS REPLACE "repo-hall-feedback-24v.map" "repo-velocity-24v.map")
+target_include_directories(repo-velocity-24v.elf PRIVATE ${DRV_BRINGUP_INCLUDES} third_party/mcuviewer_recorder)
+target_compile_definitions(repo-velocity-24v.elf PRIVATE ${REPO_VELOCITY_DEFINITIONS} REPO_VELOCITY_24V REPO_ENCODER_24V)
+target_compile_options(repo-velocity-24v.elf PRIVATE ${DRV_BRINGUP_COMPILE_OPTIONS})
+target_link_options(repo-velocity-24v.elf PRIVATE ${REPO_VELOCITY_LINK_OPTIONS})
+target_link_libraries(repo-velocity-24v.elf PRIVATE gcc m)
+set_property(TARGET repo-velocity-24v.elf APPEND PROPERTY LINK_DEPENDS ${CMAKE_SOURCE_DIR}/linker/memory-tuning.ld)
+set_source_files_properties(src/velocity_bench.c src/hall_angle.c src/tracking_observer.c src/hall_tracking.c PROPERTIES COMPILE_OPTIONS "-O2")
+add_custom_command(TARGET repo-velocity-24v.elf POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:repo-velocity-24v.elf> ${CMAKE_BINARY_DIR}/repo-velocity-24v.hex
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:repo-velocity-24v.elf> ${CMAKE_BINARY_DIR}/repo-velocity-24v.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:repo-velocity-24v.elf>)

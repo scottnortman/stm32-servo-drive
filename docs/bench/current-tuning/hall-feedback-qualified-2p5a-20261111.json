@@ -1,0 +1,17 @@
+{
+  "outcome_reason": 9,
+  "amplitude_a": 2.5,
+  "hall_edges": 49,
+  "hall_errors": 0,
+  "hall_invalid": 0,
+  "hall_multibit": 0,
+  "control_irq_max_us": 34.42,
+  "qualified_edge_max_us": 2.17,
+  "filtered_vs_command_mae_rpm_above15": 3.7602885331412095,
+  "raw_vs_command_mae_rpm_above15": 3.3737967492795384,
+  "raw_peak_rpm": 43.647533,
+  "filtered_peak_rpm": 39.838303,
+  "fault_irq_seen": 4,
+  "fault_irq_rejected": 3,
+  "caveat": "Commanded field speed is not an independent shaft reference. 24 Hall transitions/turn assumed. Filtered speed holds last edge estimate until timeout."
+}

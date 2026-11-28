@@ -47,6 +47,24 @@ def check(binary,symbols,case):
     print('PASS',case,'stop_drive calls',called)
 
 
+def check_feedback_guard(binary,symbols):
+    from unicorn import Uc,UC_ARCH_ARM,UC_MODE_THUMB,UC_MODE_MCLASS,UC_HOOK_CODE
+    from unicorn.arm_const import UC_ARM_REG_R0,UC_ARM_REG_PC,UC_ARM_REG_SP,UC_ARM_REG_LR
+    uc=Uc(UC_ARCH_ARM,UC_MODE_THUMB|UC_MODE_MCLASS)
+    for a,size in [(0x08000000,0x10000),(0x20000000,0x20000),(0x40000000,0x30000),(0xe0001000,0x1000)]:uc.mem_map(a,size)
+    uc.mem_write(0x08000000,binary);uc.mem_write(symbols['running'],b'\x01')
+    uc.mem_write(0x40020410,struct.pack('<I',0xc2))
+    checked=[];stopped=[]
+    def code(machine,address,size,user):
+        if address==symbols['repo_tune_feedback_ok']:
+            checked.append(True);uc.reg_write(UC_ARM_REG_R0,0);uc.reg_write(UC_ARM_REG_PC,uc.reg_read(UC_ARM_REG_LR))
+        elif address==symbols['stop_drive']:
+            stopped.append(uc.reg_read(UC_ARM_REG_R0));uc.emu_stop()
+    uc.hook_add(UC_HOOK_CODE,code);uc.reg_write(UC_ARM_REG_SP,0x20010000);uc.reg_write(UC_ARM_REG_LR,0x0800f001)
+    uc.emu_start(symbols['TIM1_UP_TIM10_IRQHandler']|1,0x0800f000,count=10000)
+    assert checked==[True] and stopped==[11],(checked,stopped)
+    print('PASS compiled current IRQ: invalid/stale rotor feedback invokes established stop reason11 before current control')
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary',type=Path);parser.add_argument('symbols',type=Path)
@@ -55,3 +73,5 @@ if __name__=='__main__':
     if args.deps:sys.path.insert(0,str(args.deps.resolve()))
     for scenario in ['inactive_edge','active_low','boot_test','no_pending']:
         check(args.binary.read_bytes(),json.loads(args.symbols.read_text()),scenario)
+    symbols=json.loads(args.symbols.read_text())
+    if 'repo_tune_feedback_ok' in symbols:check_feedback_guard(args.binary.read_bytes(),symbols)

@@ -1,0 +1,444 @@
+{
+  "format": "mcuviewer-project",
+  "schema_version": 3,
+  "app_version": "1.4.0",
+  "id": "5a7333ff-b25b-4614-9aa5-458c29e22e9a",
+  "elf": {
+    "path": "../../outputs/checkpoints/velocity-waveform-24v-2026-11-12/live-v5/repo-velocity-24v.elf"
+  },
+  "viewer": {
+    "sample_frequency_hz": 100,
+    "viewport_width_ms": 50000.0,
+    "recorder_enabled": true,
+    "probe": {
+      "speed_khz": 1000,
+      "keep_connection": false
+    }
+  },
+  "trace": {
+    "channels": [
+      {
+        "name": "CH0"
+      },
+      {
+        "name": "CH1"
+      },
+      {
+        "name": "CH2"
+      },
+      {
+        "name": "CH3"
+      },
+      {
+        "name": "CH4"
+      },
+      {
+        "name": "CH5"
+      },
+      {
+        "name": "CH6"
+      },
+      {
+        "name": "CH7"
+      },
+      {
+        "name": "CH8"
+      },
+      {
+        "name": "CH9"
+      }
+    ]
+  },
+  "machine": {
+    "viewer_probe_serial": "066DFF514988525067173049"
+  },
+  "variables": [
+    {
+      "name": "g_feedback_command_rpm",
+      "address": "0x20000378",
+      "type": "f32",
+      "color": "#6AB7375F"
+    },
+    {
+      "name": "g_feedback_raw_rpm",
+      "address": "0x20000374",
+      "type": "f32",
+      "color": "#6ABDF77B"
+    },
+    {
+      "name": "g_feedback_rpm",
+      "address": "0x20000370",
+      "type": "f32",
+      "color": "#B09FBBC9"
+    },
+    {
+      "name": "g_tune_cross_current",
+      "address": "0x2000043C",
+      "type": "f32",
+      "color": "#E2D555F7"
+    },
+    {
+      "name": "g_tune_measured",
+      "address": "0x20000440",
+      "type": "f32",
+      "color": "#34D20BF2"
+    },
+    {
+      "name": "g_tune_reason",
+      "address": "0x2000042C",
+      "type": "u32",
+      "color": "#D3AE813F"
+    },
+    {
+      "name": "g_tune_reference",
+      "address": "0x20000444",
+      "type": "f32",
+      "color": "#44F5BAAC"
+    },
+    {
+      "name": "g_tune_result",
+      "address": "0x20000428",
+      "type": "u32",
+      "color": "#B248F928"
+    },
+    {
+      "name": "g_tune_saturated",
+      "address": "0x20000434",
+      "type": "u32",
+      "color": "#DFF68F33"
+    },
+    {
+      "name": "g_tune_start_seq",
+      "address": "0x2000045C",
+      "type": "u32",
+      "color": "#F85B4212",
+      "value_to_write": 4.0
+    },
+    {
+      "name": "g_tune_state",
+      "address": "0x20000430",
+      "type": "u32",
+      "color": "#339E6948"
+    },
+    {
+      "name": "g_tune_stop_seq",
+      "address": "0x20000458",
+      "type": "u32",
+      "color": "#81176EF5"
+    },
+    {
+      "name": "g_tune_voltage",
+      "address": "0x20000438",
+      "type": "f32",
+      "color": "#9D88F2E9"
+    },
+    {
+      "name": "g_velocity_closed",
+      "address": "0x20000470",
+      "type": "u32",
+      "color": "#64331ABB",
+      "interpretation": "custom_enum",
+      "enum_labels": [
+        {
+          "label": "Stopped",
+          "value": 0
+        },
+        {
+          "label": "Velocity PI",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "g_velocity_ki",
+      "address": "0x20000484",
+      "type": "f32",
+      "color": "#318F77A7",
+      "write_limits": {
+        "enabled": true,
+        "min": 0.0,
+        "max": 5.0
+      }
+    },
+    {
+      "name": "g_velocity_kp",
+      "address": "0x20000488",
+      "type": "f32",
+      "color": "#B5818FF1",
+      "write_limits": {
+        "enabled": true,
+        "min": 0.0
+      }
+    },
+    {
+      "name": "g_velocity_live_status",
+      "address": "0x20000030",
+      "type": "u32",
+      "color": "#ACBD9999",
+      "interpretation": "custom_enum",
+      "enum_labels": [
+        {
+          "label": "Applied",
+          "value": 0
+        },
+        {
+          "label": "Invalid request: unchanged",
+          "value": 1
+        },
+        {
+          "label": "Reverse rejected",
+          "value": 2
+        },
+        {
+          "label": "Waiting for feedback",
+          "value": 3
+        },
+        {
+          "label": "Stopped",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "name": "g_velocity_step_enable",
+      "address": "0x20000034",
+      "type": "u32",
+      "color": "#1D8B8C6A",
+      "interpretation": "custom_enum",
+      "enum_labels": [
+        {
+          "label": "Manual target",
+          "value": 0
+        },
+        {
+          "label": "Repeat -A / 0 / +A",
+          "value": 1
+        }
+      ],
+      "value_to_write": 1.0,
+      "write_limits": {
+        "enabled": true,
+        "min": 0.0
+      }
+    },
+    {
+      "name": "g_velocity_step_seconds",
+      "address": "0x20000038",
+      "type": "f32",
+      "color": "#08C506BD",
+      "value_to_write": 3.0,
+      "write_limits": {
+        "enabled": true,
+        "min": 0.25,
+        "max": 10.0
+      }
+    },
+    {
+      "name": "g_velocity_target_rpm",
+      "address": "0x20000040",
+      "type": "f32",
+      "color": "#18FE6A9A",
+      "value_to_write": 30.0,
+      "write_limits": {
+        "enabled": true,
+        "min": -30.0,
+        "max": 30.0
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "20 kHz current step - five signals",
+      "acquisition": "recorder",
+      "recorder": {
+        "trigger": {
+          "enabled": true,
+          "source": "g_tune_reference",
+          "level": 0.25,
+          "pre_trigger_samples": 200
+        }
+      },
+      "plots": [
+        {
+          "name": "Control voltage (V) and saturation",
+          "series": [
+            {
+              "variable": "g_tune_saturated"
+            },
+            {
+              "variable": "g_tune_voltage"
+            }
+          ]
+        },
+        {
+          "name": "Step response (A)",
+          "series": [
+            {
+              "variable": "g_tune_cross_current"
+            },
+            {
+              "variable": "g_tune_measured"
+            },
+            {
+              "variable": "g_tune_reference"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Live current and controls",
+      "plots": [
+        {
+          "name": "Commanded and Hall speed (RPM)",
+          "series": [
+            {
+              "variable": "g_feedback_command_rpm"
+            },
+            {
+              "variable": "g_feedback_rpm"
+            }
+          ]
+        },
+        {
+          "name": "Current (A)",
+          "visible": false,
+          "series": [
+            {
+              "variable": "g_tune_cross_current"
+            },
+            {
+              "variable": "g_tune_measured"
+            },
+            {
+              "variable": "g_tune_reference"
+            }
+          ]
+        },
+        {
+          "name": "Live controls and session state",
+          "type": "bar",
+          "visible": false,
+          "series": [
+            {
+              "variable": "g_tune_reason"
+            },
+            {
+              "variable": "g_tune_result"
+            },
+            {
+              "variable": "g_tune_start_seq"
+            },
+            {
+              "variable": "g_tune_state"
+            },
+            {
+              "variable": "g_tune_stop_seq"
+            },
+            {
+              "variable": "g_velocity_closed"
+            },
+            {
+              "variable": "g_velocity_ki"
+            },
+            {
+              "variable": "g_velocity_kp"
+            },
+            {
+              "variable": "g_velocity_live_status"
+            },
+            {
+              "variable": "g_velocity_step_enable"
+            },
+            {
+              "variable": "g_velocity_step_seconds"
+            },
+            {
+              "variable": "g_velocity_target_rpm"
+            }
+          ]
+        },
+        {
+          "name": "Parameters and commands",
+          "type": "table",
+          "series": [
+            {
+              "variable": "g_feedback_command_rpm"
+            },
+            {
+              "variable": "g_feedback_raw_rpm"
+            },
+            {
+              "variable": "g_feedback_rpm"
+            },
+            {
+              "variable": "g_tune_reason"
+            },
+            {
+              "variable": "g_tune_result"
+            },
+            {
+              "variable": "g_tune_start_seq"
+            },
+            {
+              "variable": "g_tune_state"
+            },
+            {
+              "variable": "g_tune_stop_seq"
+            },
+            {
+              "variable": "g_velocity_closed"
+            },
+            {
+              "variable": "g_velocity_ki"
+            },
+            {
+              "variable": "g_velocity_kp"
+            },
+            {
+              "variable": "g_velocity_live_status"
+            },
+            {
+              "variable": "g_velocity_step_enable"
+            },
+            {
+              "variable": "g_velocity_step_seconds"
+            },
+            {
+              "variable": "g_velocity_target_rpm"
+            }
+          ]
+        },
+        {
+          "name": "Raw Hall speed (RPM)",
+          "visible": false,
+          "series": [
+            {
+              "variable": "g_feedback_raw_rpm"
+            }
+          ]
+        },
+        {
+          "name": "Voltage (V) and saturation",
+          "visible": false,
+          "series": [
+            {
+              "variable": "g_tune_saturated"
+            },
+            {
+              "variable": "g_tune_voltage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "new sampling group",
+      "plots": [
+        {
+          "name": "new plot"
+        }
+      ]
+    }
+  ]
+}

@@ -21,3 +21,21 @@ extern volatile uint32_t g_tune_hall_seen,g_tune_hall_invalid,g_tune_hall_multib
 extern volatile uint32_t g_tune_hall_period_ticks;
 void repo_tune_hall_tick(void);
 #endif
+#ifdef REPO_VELOCITY_24V
+bool repo_tune_feedback_ok(uint32_t tick);
+extern volatile float g_velocity_target_rpm,g_velocity_kp,g_velocity_ki;
+extern volatile uint32_t g_velocity_fault,g_velocity_closed;
+extern volatile float g_velocity_fault_rpm;
+extern volatile uint32_t g_velocity_fault_flags;
+extern volatile float g_velocity_step_rpm,g_velocity_applied_kp,g_velocity_applied_ki,g_velocity_applied_target_rpm;
+extern volatile uint32_t g_velocity_step_enable,g_velocity_live_status;
+extern volatile float g_velocity_step_seconds;
+extern volatile float g_feedback_observer_rpm,g_feedback_observer_position_rad,g_feedback_observer_confidence;
+extern volatile float g_feedback_observer_innovation_rad;
+extern volatile uint32_t g_feedback_observer_flags,g_feedback_observer_events,g_feedback_observer_age_us;
+#endif
+#ifdef REPO_FEEDBACK_24V
+extern volatile float g_feedback_command_rpm,g_feedback_raw_rpm,g_feedback_rpm;
+extern volatile float g_feedback_position_rad;
+extern volatile uint32_t g_feedback_flags,g_feedback_age_us,g_feedback_service_max_cycles;
+#endif

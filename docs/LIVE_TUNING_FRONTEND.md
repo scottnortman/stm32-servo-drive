@@ -1,3 +1,12 @@
+GEMS interface `0x10019` adds shadow TIM2 count and index acquisition to the
+velocity image. The hand-turn verification uses SWD snapshots with MCUViewer
+closed. Use an ELF matched to the flashed image for any live viewing.
+[Encoder verification](POSITION_VELOCITY_FEEDBACK.md#gems-optical-encoder-reference)
+
+Interface `0x10018` introduced the 921600-baud terminal for runtime open-loop
+profiles and the 20-slot `hall-observer-24v.mcuv` comparison with a 60-second
+window. [Serial commands](BENCH_SERIAL_COMMANDS.md)
+
 # MCUViewer FREE current-loop tuning
 
 ## Hall observation with 24 V D-axis motion (2026-11-11)

@@ -1,0 +1,94 @@
+{
+  "outcome_reason": 9,
+  "amplitude_a": 2.5,
+  "hall_edges": 576,
+  "hall_errors": 0,
+  "hall_invalid": 0,
+  "hall_multibit": 0,
+  "control_irq_max_us": 39.51,
+  "qualified_edge_max_us": 2.84,
+  "filtered_vs_command_mae_rpm_above15": 4.008689790310077,
+  "raw_vs_command_mae_rpm_above15": 11.868887314341086,
+  "raw_peak_rpm": 86.242584,
+  "filtered_peak_rpm": 67.546829,
+  "fault_irq_seen": 56,
+  "fault_irq_rejected": 55,
+  "caveat": "Commanded field speed is not an independent shaft reference. 24 Hall transitions/turn assumed. Filtered speed holds last edge estimate until timeout.",
+  "observer_peak_rpm": 61.946465,
+  "observer_events": 576,
+  "observer_error": false,
+  "raw_vs_command_rms_rpm_above15": 13.45910679336275,
+  "raw_apparent_command_lag_ms": 90.0,
+  "filtered_vs_command_rms_rpm_above15": 4.3843700536900885,
+  "filtered_apparent_command_lag_ms": 120.0,
+  "observer_vs_command_rms_rpm_above15": 2.4751454713791885,
+  "observer_apparent_command_lag_ms": 140.0,
+  "comparison_caveat": "RMS and apparent lag are disagreement with commanded field motion, combining real rotor lag, Hall geometry and estimator behavior. They are not independently measured estimator accuracy or bandwidth.",
+  "control_source": "Open-loop D-axis trajectory; observer remains shadow-only",
+  "observer_geometry": "Nominal; actual GEMS Hall transition angles not calibrated",
+  "fore_service_max_us": 192.07,
+  "field_forward_revolutions": 11.907510798595531,
+  "field_reverse_revolutions": -11.908374852102083,
+  "mean_id_a": 2.5000236015857284,
+  "id_mae_a": 0.022021208457218368,
+  "id_peak_a": 2.618712,
+  "half_moves": 2,
+  "voltage_peak_v": 1.797346,
+  "saturation_samples": 20,
+  "steady_plateaus": [
+    {
+      "command_rpm": 60.0,
+      "analysis_start_s": 4.226936,
+      "analysis_end_s": 12.616846,
+      "raw": {
+        "mean_rpm": 64.50836493333334,
+        "std_rpm": 11.868362927063915,
+        "min_rpm": 47.911991,
+        "max_rpm": 80.546425,
+        "rms_vs_field_rpm": 12.695802177909627
+      },
+      "filtered": {
+        "mean_rpm": 61.306793538095235,
+        "std_rpm": 3.398659482492033,
+        "min_rpm": 56.202091,
+        "max_rpm": 65.982819,
+        "rms_vs_field_rpm": 3.641235453680589
+      },
+      "observer": {
+        "mean_rpm": 60.08931429047619,
+        "std_rpm": 0.4538610461510574,
+        "min_rpm": 58.88855,
+        "max_rpm": 61.119686,
+        "rms_vs_field_rpm": 0.46256555394516524
+      },
+      "filtered_to_observer_std_ratio": 7.488326022499992
+    },
+    {
+      "command_rpm": -60.0,
+      "analysis_start_s": 18.577188,
+      "analysis_end_s": 26.996749,
+      "raw": {
+        "mean_rpm": -66.80935646737841,
+        "std_rpm": 14.966071664837123,
+        "min_rpm": -86.242584,
+        "max_rpm": -45.103554,
+        "rms_vs_field_rpm": 16.44234279465274
+      },
+      "filtered": {
+        "mean_rpm": -61.99161649466192,
+        "std_rpm": 4.234539515097356,
+        "min_rpm": -67.546829,
+        "max_rpm": -55.143505,
+        "rms_vs_field_rpm": 4.679515056790649
+      },
+      "observer": {
+        "mean_rpm": -60.15535662040332,
+        "std_rpm": 0.6072432288855419,
+        "min_rpm": -61.946465,
+        "max_rpm": -59.017376,
+        "rms_vs_field_rpm": 0.6268014187368122
+      },
+      "filtered_to_observer_std_ratio": 6.973382845073297
+    }
+  ]
+}

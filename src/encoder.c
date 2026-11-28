@@ -1,5 +1,6 @@
 #include "encoder.h"
 #include "config.h"
+#include "count_window.h"
 #include "stm32f4xx.h"
 #include <math.h>
 
@@ -34,16 +35,14 @@ static int32_t last_position = 0;
                            // resolution: 1 count/ms = 0.767 rad/s
                            // at 10 rad/s -> approximately 13 counts/ms
 
-static int32_t  delta_buf[VEL_FILTER_N] = {0};
-static uint32_t vel_buf_idx             = 0;
-static int32_t  delta_sum               = 0;
+static CountWindow delta_window;
 
 
 // =============================================================================
 // encoder_init
 // Call once at startup after system clock setup.
 // =============================================================================
-void encoder_init(void)
+void encoder_counter_init(bool capture_index)
 {
     // -------------------------------------------------------------------------
     // STEP 1 — enable clocks
@@ -70,8 +69,7 @@ void encoder_init(void)
     ENC_GPIO->AFR[0] |=  ((ENC_AF << (ENC_CH1_PIN * 4u)) |
                           (ENC_AF << (ENC_CH2_PIN * 4u)));
 
-    // No internal pullups/pulldowns.
-    // MAX3096 actively drives Y1/Y2.
+    // Both the MAX3096 receiver and EM1 actively drive A/B.
     ENC_GPIO->PUPDR &= ~((3u << (ENC_CH1_PIN * 2u)) |
                          (3u << (ENC_CH2_PIN * 2u)));
 
@@ -81,8 +79,8 @@ void encoder_init(void)
     // Encoder mode uses TIM2_CH1 and TIM2_CH2 as quadrature A/B inputs.
     //
     // SMCR.SMS:
-    //   001 = encoder mode 1 — counts on TI1 edges only
-    //   010 = encoder mode 2 — counts on TI2 edges only
+    //   001 = encoder mode 1 — counts on TI2 edges only
+    //   010 = encoder mode 2 — counts on TI1 edges only
     //   011 = encoder mode 3 — counts on both TI1 and TI2 edges, 4x resolution
     //
     // CCMR1:
@@ -94,7 +92,8 @@ void encoder_init(void)
     ENC_TIM->CR1   = 0;
     ENC_TIM->CR2   = 0;
     ENC_TIM->SMCR  = 0;
-    ENC_TIM->CCMR1 = 0;
+    ENC_TIM->DIER  = 0;
+    ENC_TIM->CCMR2 = 0;
     ENC_TIM->CCER  = 0;
     ENC_TIM->PSC   = 0;
 
@@ -105,20 +104,45 @@ void encoder_init(void)
     // Encoder mode 3: count on both TI1 and TI2 edges
     ENC_TIM->SMCR = (3u << 0);     // SMS = 011
 
-    // Non-inverted polarity on both channels
-    ENC_TIM->CCER = 0;
+    if (capture_index) {
+        // PB10 AF1 = TIM2_CH3. Match all three digital input filters:
+        // fDTS/8, 8 consecutive samples (0.64 us at 100 MHz TIM2).
+        const uint32_t filter = 9u;
+        RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
+        GPIOB->PUPDR &= ~(3u << 20);
+        GPIOB->AFR[1] = (GPIOB->AFR[1] & ~(15u << 8)) | (ENC_AF << 8);
+        GPIOB->MODER = (GPIOB->MODER & ~(3u << 20)) | (2u << 20);
+        ENC_TIM->CCMR1 |= (filter << 4) | (filter << 12);
+        ENC_TIM->CCMR2 = TIM_CCMR2_CC3S_0 | (filter << 4);
+        ENC_TIM->CCER = TIM_CCER_CC3E;
+    }
 
     // TIM2 is 32-bit
     ENC_TIM->ARR = 0xFFFFFFFFu;
     ENC_TIM->CNT = 0;
+    ENC_TIM->SR = 0;
+    ENC_TIM->CR1 = TIM_CR1_CEN;
+}
 
+bool encoder_take_index(uint32_t *count, bool *overrun)
+{
+    const uint32_t status = ENC_TIM->SR;
+    *overrun = (status & TIM_SR_CC3OF) != 0u;
+    if (*overrun) ENC_TIM->SR = ~TIM_SR_CC3OF;
+    if ((status & TIM_SR_CC3IF) == 0u) return false;
+    *count = ENC_TIM->CCR3; // Reading the capture acknowledges CC3IF.
+    return true;
+}
+
+void encoder_init(void)
+{
     last_position = 0;
+    count_window_init(&delta_window,VEL_FILTER_N);
     encoder.position = 0;
     encoder.velocity = 0;
     encoder.timestamp_ms = 0;
 
-    // Start counter
-    ENC_TIM->CR1 |= TIM_CR1_CEN;
+    encoder_counter_init(false);
 }
 
 
@@ -150,19 +174,16 @@ int32_t encoder_get_velocity(void)
 void encoder_update(uint32_t timestamp_ms)
 {
     int32_t current = (int32_t)ENC_TIM->CNT;
-    int32_t delta   = current - last_position;
+    int32_t delta   = (int32_t)((uint32_t)current - (uint32_t)last_position);
 
     encoder.position     = current;
     encoder.timestamp_ms = timestamp_ms;
 
     // Rolling moving average over VEL_FILTER_N samples
-    delta_sum                -= delta_buf[vel_buf_idx];
-    delta_buf[vel_buf_idx]    = delta;
-    delta_sum                += delta;
-    vel_buf_idx               = (vel_buf_idx + 1) % VEL_FILTER_N;
+    const int64_t delta_sum=count_window_push(&delta_window,delta);
 
     // velocity [counts/s] — averaged delta scaled to per-second
-    encoder.velocity = (delta_sum * ENC_SAMPLE_HZ) / VEL_FILTER_N;
+    encoder.velocity = (int32_t)((delta_sum * ENC_SAMPLE_HZ) / VEL_FILTER_N);
 
     last_position = current;
 }

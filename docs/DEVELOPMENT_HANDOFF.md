@@ -1,7 +1,650 @@
+## EM1 optical encoder bring-up, 2026-11-28
+
+Scott reported that the EM1 Index pin broke off and a replacement encoder is
+on order. Physical encoder qualification pauses until the replacement is
+installed. Keep the nominal 5,000 x4 counts per turn and Hall feedback. After
+replacement, check A/B/Index at the Nucleo, then repeat the bounded ±30 RPM
+test in both directions and confirm consistent count spacing and one index
+pulse per turn before using encoder velocity estimates. Last observed bench
+state was 24 V / 3 A supply ON with the drive disarmed and outputs low.
+
+Scott confirmed the mounted US Digital EM1-1-1250 produces A/B/I signals when
+hand-turned. In the shared scope capture at 5 V/div, A is yellow, B is cyan,
+and index is magenta. A leads B by about a quarter cycle in the captured
+direction. A measures 4.80 Vpp, 228.5 µs period, 4.38 kHz and 52.73% duty.
+The capture shows one narrow index pulse while A and B are both low.
+
+Scott confirmed A/B/index connected and the EVM physically OFF with Nucleo
+USB connected. Flashed interface `0x10019`. Exact BIN readback and unchanged
+NV sector 7 passed. Boot verified the AF1/no-pull GPIOs, TIM2 x4 and CH3
+capture, saved PI 1/2500, self-test, disarmed outputs low, and no CPU or
+Recorder fault. TIM2 has no interrupts and foreground acquisition shares the
+Hall microsecond clock. Hall remains the feedback source. Archive and
+snapshots are in `outputs/checkpoints/gems-encoder-24v-2026-11-28/v1-acquisition`.
+
+Read-only SWD rechecked the installed clock and decoder. HCLK is 100 MHz,
+APB1 is 50 MHz, and `TIMPRE=0` gives TIM2 100 MHz. Live `CR1=0x1`,
+`SMCR=0x3`, `PSC=0`, `ARR=0xffffffff`, and `DIER=0` confirm a running 32-bit
+hardware x4 counter with no timer interrupts. A/B/I use hardware filtering
+(`CCMR1=0x9191`, `CCMR2=0x91`), sampling at 12.5 MHz and qualifying a transition
+after eight samples (about 0.64 µs). The foreground reads `CNT` and retrieves
+the count latched by CH3 on index from `CCR3`.
+[STM32F411 reference manual, RCC and TIM2–TIM5](https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+
+With the EVM OFF, clockwise trials moved +10,209 and +15,795 counts, and
+counterclockwise moved −14,776 counts. The respective last index spacings
+were **+3,720, +3,708 and −3,712**. All three trials captured index events
+without overcapture. Clockwise was positive for the encoder and negative
+for Hall in Scott's viewing direction. Hall had zero capture errors.
+The full hand-turn check fails the expected ±5,000 counts per index interval.
+`hand-turn-verification.json` uses the corrected directions. The acquisition
+took at most 8.34 µs at 100 MHz with a 1,006 µs maximum sample gap over these
+disarmed trials. Powered performance and velocity comparison remain pending.
+
+At Scott's request, repeated the 31-second `DTEST 60 12 2 0.5` profile at
+24 V / 3 A. Serial attempts reported RX errors, so the host applied the same
+profile via the tuning mailbox while disarmed. Scott physically USER-armed.
+The host issued one START and recorded 171 samples through nonhalting SWD.
+`controlled60-002` completed both legs, stop reason 9, state 0, ENABLE/INLs/MOE
+low, 580 Hall edges with no capture errors and 24 index events with no
+overcapture. EVM supply last ON at 24 V / 3 A. COM3 stayed in PuTTY.
+
+Same-direction index spacing ranged **3,688–3,700 counts**, median **3,692**,
+versus 5,000 expected. Count-over-time using 5,000 and Hall-aligned sign gave
++44.20/−44.86 RPM on the cruise plateaus. Hall observer means were
++60.12/−60.18 RPM. The raw acquisition averaged 1,000 Hz. Maximum encoder
+service elapsed time was 38.52 µs including preemption; maximum current IRQ
+was 39.42 µs against the 45 µs guard. The 66.999 ms global timing high-water
+gap already existed at armed preflight and includes calibration. The timing
+check applies to this run; encoder count fidelity failed and firmware velocity
+estimation remains pending. Three cruise intervals near index showed only
+1–4 encoder counts over 0.175–0.178 s while Hall reported four transitions
+and about 60 RPM per interval. The low-count region occurred before index
+in one direction and after index in reverse, consistent with a deficit in a
+fixed shaft sector. Raw and summarized evidence is in `controlled60-002-*`
+in the acquisition archive.
+
+The requested slower repeat, `controlled30-001`, used `DTEST 30 12 2 0.5`
+with the same 12 turns per leg, 2.5 A / 1.9 V and 24 V / 3 A supply. Total
+duration was 55 s. Both legs completed, reason 9, state 0 and ENABLE/INLs/MOE
+low. Hall recorded 576 transitions with zero errors and averaged +29.96 and
+−29.80 RPM on the plateaus. The encoder captured **6 index events on the +30
+leg and 12 on the −30 leg**, with zero overcapture. Spacing between consecutive
+index captures in the same leg was 3,100–3,284 and 2,816–3,548 counts,
+respectively. Overall median spacing fell from 3,692 at 60 RPM to 3,272 at
+30 RPM. The first capture and interval spanning reversal are excluded.
+There were 36 and 14 cruise observation intervals, respectively, with at most
+five encoder counts while Hall continued to report motion. Firmware count
+acquisition averaged 1 kHz. The EVM was last ON at 24 V / 3 A with the drive
+disarmed. Raw samples, snapshots and summary are archived as `controlled30-001-*`.
+
+After Scott reported cleaning, `controlled30-002` repeated the same 55 s,
+±30 RPM, 12-turns-per-leg profile. Both legs completed and auto-disarmed
+(reason 9), with ENABLE/INLs/MOE verified low. Hall again recorded 576
+transitions with zero errors and cruise means +29.95/−29.82 RPM. Encoder
+index captures fell from 18 to **zero**, with zero overcapture. A/B still
+changed the count. At the nominal 5,000-count scale, the mean count-derived
+cruise speeds were +13.39/−13.18 RPM versus +14.89/−19.17 before cleaning.
+The capture had 60 cruise observation intervals with near-zero count change
+while Hall showed motion, versus 50 before cleaning. The last observed EVM
+state was ON at 24 V / 3 A with the drive disarmed. Evidence is archived as
+`controlled30-002-*`.
+
+After Scott re-armed, `controlled30-003` repeated the 55 s ±30 RPM profile.
+Both legs completed and auto-disarmed (reason 9) with outputs verified low.
+Hall recorded 576 new transitions and zero errors, with +29.95/−29.80 RPM
+cruise means. Encoder index captures and overcaptures stayed at zero. A/B
+count-derived cruise speed at the nominal 5,000-count scale dropped further
+to +6.47/−6.46 RPM, versus +13.39/−13.18 in the preceding run. Hall showed
+motion in 166 cruise observation intervals with near-zero encoder counts,
+versus 60 in the preceding run. EVM was last ON at 24 V / 3 A and the drive
+was disarmed. Evidence is archived as `controlled30-003-*`.
+
+Scott reported seeing the encoder signal on a scope. The audit read the
+live flash and matched the archived BIN byte for byte. PA0, PA1 and PB10 are
+all AF1 with internal pulls off. TIM2 has x4 decoding, rising-edge CH3
+capture and no debug freeze, interrupts or DMA. The scope location and
+index high width during the failing condition are pending. A single internal
+CC3G event, generated while disarmed, latched CNT=46,118 and incremented the
+firmware index-event counter by exactly one. The counter stayed at 46,118,
+no overcapture occurred and the outputs stayed low. This verified the running
+capture-to-telemetry path while bypassing PB10 and its input filter. The live
+index total now includes one synthetic event. The probe's verify message was
+expected for the self-clearing event register. Evidence is in `pin-audit-*`.
+
+With the scope connected and set to trigger on Index, Scott requested
+`controlled30-004-scope`. Both 12-turn legs completed at ±30 RPM with
+reason 9 and outputs verified low. Hall recorded 577 new transitions and
+zero errors. TIM2 recorded two new index events at host times 15.61 s and
+17.53 s, both on the +30 RPM leg, with zero overcaptures. The interval
+between those captures was 3,252 counts in magnitude. The inherited prior
+capture is excluded. The reverse leg recorded zero index events. Evidence
+is in `controlled30-004-scope-*`. EVM was last ON at 24 V / 3 A, drive
+disarmed. Await the scope trace to compare the input pulse with the timer
+capture.
+
+With the replacement installed, check for an index pulse at PB10 (CN10-25)
+referenced to Nucleo ground and confirm the codewheel marking. A matching
+codewheel should give 1,250 A rising edges and 5,000 x4 transitions per turn.
+Comparing scope and TIM2 counts distinguishes signal generation from MCU
+acquisition.
+[Encoder acquisition and first checks](POSITION_VELOCITY_FEEDBACK.md#gems-optical-encoder-reference)
+
+Upstream 23 tests and 42 checks, sanitized current-tuning suites, affected
+ARM targets, and exact-build Thumb register, rollover, overcapture, Hall,
+fault and console tests passed. The quadrature register tests use modeled
+MMIO. Physical count spacing remains unresolved. Obtain fresh EVM-OFF
+confirmation for any later flash or reset. COM3 remains the user's console.
+
+## Powered tuning workflow correction, 2026-11-12
+
+User explicitly confirms EVM remains ON and wants it left ON for routine
+serial/MCUViewer tuning. No OFF confirmation is pending. Drive last verified
+disarmed/ENABLE+INLs+PWM LOW after runtime60-12-001; user reports normal motion.
+Do NOT ask for routine power-off between bounded runs or target/gain edits.
+AGENTS.md requires fresh physical OFF only before flashing/resetting the MCU.
+No further flash/reset is needed for the implemented runtime profile settings.
+
+At fixed24V/3A, keep supply ON: while disarmed enter `DTEST rpm turns ramp_s
+ dwell_s`, physically press/release USER to arm at zero drive, then `START`.
+After automatic bounded stop, repeat without power cycling or reflashing.
+`STOP`/USER disarms before changing profile. Existing direct MCUViewer velocity
+gain edits retain their behavior; profile motion remains open-loop D-axis.
+The USB cycle earlier was recovery for a failed ST-LINK core-ID connection,
+not a routine requirement. Serial921600 HELP/STATUS and runtime31s12turn profile
+are bench verified. Future estimator firmware code changes still require flash
+and fresh OFF confirmation; ordinary supported parameter changes do not.
+
+## Runtime serial profile bench PASS, 2026-11-12
+
+User entered `DTEST 60 12 2 0.5` at921600 after24V/3A power settled, then
+physically USER-armed. Armed snapshot verified all four motion fields,
+mode8/axis0/2.5A/duration31/1.9V, result0, saved PI1/2500, bus23.790V and
+SPI/R5/preflight. Host issued one START after checking this; no APPLY or flash
+changed the profile. Full31s/two legs completed reason9,576 qualified Hall
+and576 observer events, zero source/invalid/multibit errors. Outputs LOW
+post-snapshot PASS. User says motion normal; physical EVM OFF NOT YET confirmed
+(the first completion reply said only "normal"); explicit OFF question pending.
+
+Current mean2.500024A, MAE0.02202A, peak2.61871A;20 saturated samples (vector
+ceiling1.9V), no active nFAULT stop.55 already-HIGH IRQs rejected (56seen
+including boot). Max current IRQ39.51us, qualifier2.84us, foreground192.07us.
+Observer steady means+60.089/-60.155RPM, SD0.454/0.607 versus legacy3.399/4.235;
+ratios7.49x/6.97x. RMS disagreement above15RPM raw13.46/filter4.38/observer2.48;
+apparent field-command lags90/120/140ms. These compare to commanded field
+motion assuming unloaded following, not independent velocity accuracy or BW.
+Observer remains shadow, Hall geometry nominal. Serial error/drop counters0.
+Plot/stats/raw ZIP: `bench/current-tuning/hall-observer-runtime60-12-20261112-001.*`
+plus `...-steady.png`; full run saved as runtime60-12-001 in v3-serial archive.
+MCUViewer STOP after saved capture; matching project remains loaded. COM3 user-owned.
+Next estimator work: calibrate direction-specific Hall boundary maps and verify
+transient behavior before selecting observer as velocity PI feedback. Known-
+truth/small-signal identification still required for real bandwidth claims.
+
+## Serial verified and probe recovered, 2026-11-12
+
+User reports HELP/STATUS working at921600 while EVM OFF. After flash/safe boot,
+SWD dropped: native viewer/CubeProgrammer both failed core-ID reads, even UR.
+User reconnected Nucleo USB with EVM kept OFF. Post-cycle snapshot PASS:
+interface0x10018,selftest1,NV1/2500,outputs LOW,reason/state0,UART BRR54/CR1x202c.
+MCUViewer native ST-LINK restored at1MHz, acquisition RUN/nonempty curve and
+all20 subscriptions verified. No reflash was needed. COM3 remains user-owned.
+Now asked user24V/3A ON, settle, serial `DTEST 60 12 2 0.5`, check OK then
+physical USER arm at zero drive and reply. DO NOT START until reply and powered
+preflight/profile check. This31second/12turns each way test changes targets
+without reflashing, retaining60RPM/2.5A/1.9V. Use runtime60-12-001 label, verify
+motion globals60/12/2/.5 andduration31 then hostCONFIG mode8,duration31.
+User has not yet confirmed this setup/arming. Last confirmed EVM OFF at USB
+recovery; ON was requested, so do not assume OFF for any new reset/flash.
+
+## Installed serial runtime image, 2026-11-12
+
+Fresh user EVM-OFF confirmation received; flashed interface0x10018/v3-serial.
+Exact BIN readback PASS, gain sector7 unchanged, only image sectors0/1/2 used.
+Boot snapshot PASS: selftest1, NV1, current PI1/2500, state0/reason0, outputs LOW,
+CPU faults0. USART2 BRR54 (0x36), CR1=0x202c confirms921600 setting and RX IRQ.
+BIN SHA256 `31941ed29af8dd90353ec2c4474833d1db19e393c559d95a5a1e2c44dba3e7ef`.
+Matching20-slot viewer loaded, hidden plots corrected to visible; all20 actual
+subscriptions verified. Acquisition started. COM3 remains with user's console.
+EVM last confirmed OFF; no USER arm, motion START or motor-power ON requested.
+User asked to set terminal9216008N1/no flow and send HELP then STATUS while OFF.
+Await response to validate physical serial round trip before powered motion.
+Next: disarmed DTEST60 10 2 .5, confirm response/profile,24V/3A ON unarmed,
+reapply after power settles if reset, physical USER/preflight then bounded START.
+Runtime profile hardware motion is still unverified; observer remains shadow.
+
+## Serial candidate ready, not flashed (2026-11-12)
+
+Interface0x10018 adds921600-baud ASCII console and runtime open-loop profiles;
+see [command reference](BENCH_SERIAL_COMMANDS.md). `DTEST 60 10 2 0.5` reproduces
+our completed27-second test; speed/turns/ramp/dwell can change while disarmed,
+then physical USER and `START` use the existing arming and preflight gates.
+STOP/Ctrl-C and all existing guards remain. Current PI1/2500,2.5 A/1.9 V and
+shadow-only observer retained. UART error/overflow recovery, bounded parser,
+real adapter gates, runtime triangular/trapezoidal completion, ASan/UBSan,
+upstream23tests/42checks, affected ARM builds and compiled Hall/nFAULT/SPI/UART
+checks PASS. BIN44820bytes remains below sector3; gain sector7 untouched by image.
+Candidate archive: `outputs/checkpoints/hall-observer-shadow-24v-2026-11-12/v3-serial`.
+Matching20-slot viewer prepared offline,60second window; not loaded against old image.
+Installed firmware remains0x10017. Fresh physical EVM-OFF confirmation is needed
+before flashing/resetting; user has NOT confirmed OFF after latest completed run.
+COM3 remains with user. Serial hardware and runtime target bench tests pending.
+
+The completed +/-60RPM run was normal (user confirmed),480 clean Hall/observer
+events, no capture/source errors. Observer steady means60.095/-60.166RPM,
+std0.458/0.591 versus legacy3.375/4.239RPM (~7x less variation).11 sampled
+vector-voltage saturations; no active nFAULT stop. This is field-command
+comparison, not independent shaft accuracy or measured bandwidth. Results:
+`bench/current-tuning/hall-observer-steady60-20261112-001.{json,png,zip}` and
+`...-steady.png`. Last supply state ON24V/3A, drive disarmed/outputs LOW.
+
+## Latest: runtime serial profiles requested, 2026-11-12
+
+The 27-second +/-60 RPM run completed normally:480 Hall events/480 observer
+corrections, zero source/invalid/multibit errors, outputs verified LOW. User
+confirmed good motion but DID NOT confirm EVM OFF; supply last ON24V/3A.
+No flash/reset until a fresh physical OFF confirmation. Installed0x10017.
+Steady observer std0.458/0.591RPM versus legacy3.375/4.239RPM; roughly7x less
+variation, using commanded field speed as reference, not independent shaft truth.
+11 sampled vector-voltage saturations occurred. Captures/plots:
+`bench/current-tuning/hall-observer-steady60-20261112-001.*`.
+Next requested change: runtime serial speed/travel/ramp/dwell and921600baud.
+Candidate0x10018 under implementation; COM3 remains owned by user console.
+
 # Development handoff
 
-Last engineering state: 2026-11-11. This is a curated project handoff, not the
+Last engineering state: 2026-11-12. This is a curated project handoff, not the
 full chat transcript. Verify live hardware and Git state before acting.
+
+## Faster steady open-loop comparison installed, 2026-11-12
+
+Current powered state: user confirmed ON, then disarmed APPLY accepted
+`steady60-001 --steady`: mode8/axis0/2.5 A/27 s/1.9 V,apply1/start0,
+state0/result0. Outputs LOW and NV1/2500 snapshot PASS. Acquisition RUN;
+await physical USER arm, then run the same label with `--steady`. No START
+issued yet. Supply last ON24 V/3 A; no new reset/flash.
+
+User confirmed EVM OFF and normal motion after the first powered observer check,
+then requested faster/longer motion because estimates remain noisy. New
+interface0x10017 adds mode8, a27-second D-axis trajectory using the existing
+`trap_gen.c`: one-second alignment, smooth ramps to +/-60 RPM, ten turns each
+way with roughly8-second steady plateaus,0.5-second reversal hold and bounded
+completion. Current cap2.5 A, ceiling1.9 V, saved PI1/2500 and all board guards
+retained. No velocity feedback or observer steering. Original6 s mode4 remains.
+Host tests verify cruise/acceleration/angle-step limits, return to zero,
+completion, bounds and NV gating; upstream23/42, full ASan/UBSan and affected
+ARM builds and exact-image compiled guards PASS. Archive is the observer
+archive's `v2-steady60`. The user's current OFF confirmation preceded flash,
+with no intervening power-ON request. Actual MCU now0x10017: exact BIN readback,
+unchanged NV sector7, disabled-output boot/selftest/current PI1/2500/CPU checks
+PASS. HEX `3f6c4ce2af913586a4f11017625cbff43fce3eeb54a6e777aa3d3491c9cbaca5`.
+Matching20-slot/30 s viewer loaded, addresses and actual subscriptions verified.
+EVM last OFF, no USER arm or START issued. Next:24 V/3 A ON unarmed, apply using
+`run_observer_verification.py apply <archive> steady60-001 --steady`, then
+physical USER arm and `... run <archive> steady60-001 --steady`.
+
+First powered comparison `d-axis-001` on0x10016 PASSED full6 s/two half moves:
+49 qualified and observer events,zero source/invalid/multibit errors,normal
+user motion, outputs verified LOW and user EVM OFF. Mean Id2.50011 A,
+MAE0.01747 A, peak2.58570 A, max voltage1.71518 V,no saturation. IRQ37.94 us,
+event publication2.86 us, foreground max159.18 us;14 already-HIGH nFAULT IRQs
+rejected, no active fault stop. Raw/filtered/observer peaks44.86/40.75/38.94 RPM
+versus37.70 field command. Command-comparison RMS above15 RPM was5.49/5.75/
+6.42 RPM; apparent delay110/160/170 ms. Observer reduced peak excursions but
+did NOT improve transient agreement on this run. These combine rotor lag and
+estimation effects, not independently measured accuracy or bandwidth. Plots,
+stats and raw ZIP: `bench/current-tuning/hall-observer-openloop-2p5a-20261112-001.*`.
+Next steady plateaus will isolate speed-dependent ripple. Geometry is still
+nominal; no claim that increasing speed alone fixes calibration/noise.
+
+## Observer shadow image installed, 2026-11-12
+
+Powered pre-arm state: user confirmed EVM ON and USER unarmed. Applied
+`d-axis-001`: mode4/axis0/2.5 A/6 s/1.9 V, apply1/start0, result0/state0;
+disabled-output snapshot and saved1/2500 gains PASS. Observer remains shadow.
+Await physical USER arming, then host preflight validates actual bus22..26 V
+and R5/SPI before bounded START. Stored bus0 before arming is a cached boot
+value, not a fresh measurement. No new flash/reset. User wants this open-loop
+trajectory to inform bandwidth work: the initial out-and-back compares
+tracking/lag; a frequency sweep and trusted speed reference are still needed
+for bandwidth identification. Forced D-axis field tracking is not the same
+plant as Iq-to-speed dynamics and does not automatically give a hard ceiling
+on closed-loop crossover.
+
+Manual hand-turn event check completed with EVM OFF:51 qualified Hall events,
+51 observer corrections,zero capture/invalid/multibit errors,all six valid
+states seen. Snapshot state0/reason0/outputs LOW/NV1/2500/CPU checks PASS;
+aged observer flags261, no observer error. Saved `manual-001-after.json`,
+curves and summary in the v1 archive. Dynamic velocity trace is INCOMPLETE:
+viewer retained only45 initial zero-speed samples over0.397 s, not the hand
+motion. Do not claim observer velocity accuracy from it. Cause of acquisition
+stopping was not established. Restarted capture and verified RUN with advancing
+106/306-point buffers over1.06/3.06 s. Host bounded-run helper now checks RUN
+every poll so stopped acquisition cannot silently masquerade as live data.
+EVM last OFF, no arm/START issued; next powered bounded D-axis comparison will
+record all20 variables under that monitor. Manual event integrity passed;
+dynamic speed/accuracy and motor bandwidth remain unverified.
+
+Interface0x10016 implements the first calibrated-boundary-capable tracking
+observer in shadow mode on `scott/feature/hall-velocity-estimator`.
+It is FLASHED after fresh user EVM-OFF confirmation. Exact BIN readback,
+unchanged NV sector7, boot/selftest/current PI1/2500, CPU and disabled-output
+checks PASS. Only sectors0/1/2 used. EVM last confirmed OFF; no USER arm or
+START issued. Matching `hall-observer-24v.mcuv` is loaded and recording; all20
+variable addresses/ELF and actual live sampling verified, including currents.
+Observer boot flags261 indicate nominal geometry/aging/position-valid, not an
+observer fault; source errors0, Hall state6. Manual hand check pending.
+
+New sensor-independent `tracking_observer.c` predicts position/velocity at1 kHz
+with event-time alpha-beta corrections and interval constraints between edges.
+`hall_tracking.c` handles signed boundary geometry, direction/re-crossing,
+validated calibration maps and wrap. Actual GEMS geometry is nominal and
+explicitly marked uncalibrated. No AKM parameters or torque model imported.
+An integer SPSC16-event queue prevents losing edge order; overflow retains
+the existing source fault/stop guard. The latest-value mailbox remains. Cached
+REPRIME is consumed once by the legacy estimator. Source faults invalidate
+shadow confidence too. Observer speed does NOT feed the velocity PI or fast
+commutation angle yet. Existing current/ADC/nFAULT/USER/stale/timing guards,
+1000 RPM range,2.5 A/1.9 V and saved current PI1/2500 are retained.
+
+Upstream23tests/42checks, complete tuning ASan/UBSan, all affected ARM builds
+and compiled qualifier/fault/stale-control/SPI regressions PASS. Known-motion
+tests cover +/-30 RPM,500 ms reversal, timing jitter, synthetic unequal sectors,
+dither, no-edge aging, duplicate/late events, queue ordering/overrun and wrap.
+Nominal steady RMS0.0036 RPM and reversal zero-delay50 ms are SYNTHETIC results,
+not motor bandwidth. Unresolved small dither keeps velocity-valid false.
+See `HALL_OBSERVER_VERIFICATION.md`, machine report
+`bench/2026-11-12-hall-observer-host.json` and its plot.
+
+Candidate archive: `outputs/checkpoints/hall-observer-shadow-24v-2026-11-12/v1`.
+Candidate HEX SHA256:
+`721d10907b73e3722fa38b6fa17e5bdbb4494eb7f91eaa2753fc6747d182714e`.
+First verify slow hand forward/back with EVM OFF/USER unarmed; acquisition is
+already recording. Save with `run_observer_verification.py capture`. Then use
+`run_observer_verification.py apply/run` for the proven six-second2.5 A D-axis
+trajectory after confirmed24 V/3 A and physical USER arming. The host checks
+all20 subscriptions, including currents, and preserves traces and stop reason.
+Default boot remains zero-gain mode7; disarmed APPLY selects mode4 for this
+bounded comparison. Do not select observer feedback or claim motor validation.
+
+## Estimator feature branch and research, 2026-11-12
+
+Current branch is `scott/feature/hall-velocity-estimator`, created from1df0c0a
+with all checkpointed working changes retained. No commit/push or MCU action
+during branch creation/research. Installed firmware remains0x10015/live-v5;
+last observed outputs LOW, supply last confirmed ON24 V/3 A.
+
+Primary-source survey and implementation recommendation:
+`research/HALL_VELOCITY_ESTIMATOR_RESEARCH.md`. Sources include calibrated
+smooth extrapolation published October2026 and dual-rate observer literature.
+Recommended path: calibrate direction-specific Hall boundaries, preserve event
+identity/timing, use a quantization-aware tracking observer with continuous
+prediction and event corrections, then add measured-Iq mechanical/disturbance
+prediction after GEMS identification. Reuse existing modules and observer
+structure; do not import AKM800 Hz poles or Kt/J11976. At30 RPM there are
+only12 Hall events/s; a1 kHz update does not establish1 kHz measured bandwidth.
+Validate true bandwidth against an independent encoder and expose confidence.
+
+Host probe of the actual current estimator (no firmware edits) is archived at
+`outputs/research/hall-estimator-20261112/probe.c` and `probe.json`:
+ideal30 RPM remains30; +/-100 us period error yields raw29.964..30.036 RPM.
+Synthetic0.6..1.4-sector widths at true30 yield raw21.429..50.001 and filtered
+25.299..40.316 RPM. This is not measured GEMS geometry. No new Hall event
+means no additional low-pass step: last30 RPM held through249 ms then invalid
+zero at251 ms. One cached REPRIME event causes50 resets over50 polls; next
+full reverse period primes filtered speed directly to -30. Fix event identity,
+aging and reversal/quantization handling before further PI tuning. Coarseness
+and small timing jitter alone do not explain +/-600 RPM bench excursions.
+No estimator candidate has been implemented, flashed or motor validated yet.
+
+## Estimator priority checkpoint, 2026-11-12
+
+User requested a checkpoint and identified inadequate velocity estimation
+from coarse Hall feedback as the next issue to fix. Prioritize estimator
+improvement before more velocity gain tuning. Preserve the modular sensor,
+estimator and filter interfaces and reuse the existing count-window/PI/PWM/
+ADC modules. Current Hall geometry is24 transitions per mechanical turn:
+at30 RPM, fresh edges are roughly83 ms apart. Single-interval velocity and
+filter reset/re-prime behavior around startup, direction changes and edge
+dither need explicit validation. Compare candidate estimates against known
+synthetic motion and saved traces; do not treat a100 Hz Hall-derived trend
+as independent ground-truth shaft speed.
+
+Required next checks include low-speed steady motion, long no-edge periods,
+startup, both-direction reversals, uneven sector spacing and adjacent-state
+bounce. Keep raw diagnostics distinct from the filtered control estimate
+and fast commutation-angle path. Retain the user-requested1000 RPM range,
+2.5 A current-vector cap,1.9 V ceiling, saved current PI1/2500 and guards.
+The latest raw-current trip remains an observed fault; poor velocity feedback
+is the user's working diagnosis, not proof of the physical transient cause.
+
+Last observed bench state: disarmed with outputs LOW after reason3; supply
+last confirmed ON24 V/3 A. No new motor action during checkpoint creation.
+Fresh physical EVM-OFF confirmation is required before any future flash/reset.
+Velocity source remains uncommitted on scott/upstream-integration after
+shipped baseline1df0c0a. This checkpoint does not commit/tag/push.
+
+## Current waveform tuning state, 2026-11-12
+
+Latest powered trial on installed0x10015: user manually started and edited
+Kp0.2/Ki0, then reported a stop. `manual-kp02-fault-001.json` confirms reason3
+(RAW ADC watchdog), velocity fault0. Raw samples1664/2352/2833, ADC thresholds
+1351..2705; recorded calibration offsets2032.0488/2024.1465/2029.5820 make
+the third sample equivalent4.623 A versus nominal3.875 A raw protection.
+Command-vector cap remains2.5 A. Hall58 edges,zero capture/invalid/multibit
+errors; retained raw-speed trend -617.44..+373.30 RPM and filtered trend
+-437.29..+373.30 RPM. These swings can saturate the velocity PI at Kp0.2.
+The1000 RPM guard was not the stopping cause. Current live curves were empty
+in the user's active view, so synchronized current/angle evidence is missing;
+sequential raw samples do not establish physical overcurrent versus ADC noise.
+Do not raise the current trip automatically. Saved snapshot, raw curves and
+analysis JSON in live-v5 under `manual-kp02-fault-001*`. Outputs LOW, state0,
+NV1/2500 and CPU checks pass. Supply last ON24 V/3 A. GUI acquisition resumed
+only after saving evidence; no START/rearm/reset/flash issued. No active run.
+Tune remains unvalidated. Next diagnosis needs synchronized current reference,
+measured Iq, phase samples and Hall speed/angle around the transient.
+
+**Installed user-requested1000 RPM limit update:** interface0x10015/live-v5
+is flashed after fresh user EVM-OFF confirmation. Exact BIN readback and
+unchanged NV sector7 passed; disabled-output boot/selftest/current PI1/2500
+and CPU checks passed. Only image sectors0/1/2 used. HEX SHA256:
+`5a7eb854c2ec3bcbefb15c0448d859562117fd5a5a2e86fcdee3b55485dfa471`.
+Matching20-slot viewer loaded, all live addresses and ELF verified.
+Shared `repo_velocity_limits.h` sets1000 RPM for the velocity-profile Hall
+estimator and raw-speed stop; moving Hall-angle extrapolation supports the
+same range. The measurement-only Hall target retains its20 rad/s setting;
+standstill sector-hold slew is unchanged. Commanded -30/0/+30 steps,
+initial zero velocity gains,2.5 A current-vector cap,1.9 V ceiling, saved
+current PI1/2500, USER/current/ADC/nFAULT/timing/stall guards are retained.
+Upstream23tests/42checks, full tuning ASan/UBSan and all affected ARM builds
+PASS. Regressions accept both signs of the prior206/476 RPM estimates and
+1000 RPM, stop at1001 RPM; the real adapter accepts500 RPM Hall intervals
+and stops a1250 RPM interval. Angle prediction no longer clips at60 RPM.
+Archive: `outputs/checkpoints/velocity-waveform-24v-2026-11-12/live-v5`.
+The user subsequently powered and manually ran this image; the latest trial
+stopped on reason3 as described above. EVM last confirmed ON24 V/3 A,
+outputs verified LOW after the stop, GUI acquisition resumed only. Velocity
+tuning is not validated. Older bench results below used0x10014; these current
+installed-state notes supersede them.
+
+Latest manual retry: user reported repeated disarming despite low gains.
+`manual-disarm-002.json` confirms reason11/fault2/flags32, latched raw Hall
+estimate205.846 RPM versus60 RPM guard, applied Kp0.2/Ki0; requested Kp0.3
+was read after the stop. Three captured Hall edges,zero source/invalid/multibit
+errors and no raw-current trip. Outputs LOW snapshot passed at23.794 V bus.
+Available curves saved as `manual-disarm-002-curves.json`; GUI acquisition
+resumed for live controls, with no START/arm/reset/flash issued. No motor run
+active. The raw estimate does not distinguish real startup acceleration from
+Hall interval error. At30 RPM there is only one15-degree mechanical sector
+per83 ms, so low-speed startup/reversal feedback latency needs investigation;
+do not attribute every stop simply to excessive gain or bypass the speed guard.
+
+This section supersedes all installed-image and pending-run notes below.
+Interface0x10014/live-v4 is flashed and exact readback, unchanged NV sector7,
+disabled-output boot and saved current PI1.0/2500 checks passed. Archive:
+`outputs/checkpoints/velocity-waveform-24v-2026-11-12/live-v4`; HEX SHA256
+`761451c4d77afb42f6c0d27aa975318a14f54fd0b1f244c53b1aa626b68ef312`.
+Matching `tools/tuning/velocity-loop-24v.mcuv` has20 sampled variables;
+controls/status must also appear in the bar plot because table-only variables
+are not sampled by MCUViewer.
+
+User requested continuous -30/0/+30 RPM steps,3 seconds each, initial velocity
+Kp=Ki=0 and live manual gain edits. Mode7 has no D-axis startup/preload;
+2.5 A vector command cap,1.9 V ceiling and all protection stops remain.
+The continuous waveform ran about138 seconds at zero gains. User then wrote
+velocity Kp=1,Ki=0; firmware stopped by140.06 host seconds with reason11,
+velocity fault2,flags32 (range), latched raw Hall estimate476.37 RPM. This is
+an interval-based speed estimate, not independently verified shaft speed.
+Five captured Hall edges,zero capture/invalid/multibit errors; no raw-current
+trip. Do not claim a stable velocity tune. Kp units are A/(rad/s): a30 RPM
+error with Kp1 asks for3.14 A before the2.5 A cap. Suggested next P-only
+starting point is0.05,Ki0, increasing gradually while observing response.
+
+`waveform-001-capture.json` retains live samples/curves. The successful
+`waveform-001-after.json` snapshot confirms state0 and ENABLE/INLs/MOE LOW,
+NV/current gains intact and no CPU fault. Host monitor session78756 ended;
+it stops GUI acquisition when firmware stops, so stopped plots do not imply
+a GUI crash. Supply last confirmed ON24 V/3 A input; no subsequent OFF reply.
+No active run. Fresh physical USER re-arm and preflight are required before
+another START; no flash/reset needed for gain edits. Fresh OFF confirmation
+is required before any later flash/reset. COM3 untouched. Velocity source
+remains uncommitted after shipped baseline1df0c0a. See LIVE_VELOCITY_TUNING.md.
+
+## Historical live-v3 installation, superseded by live-v4
+
+Fresh user EVM-OFF confirmation received. Interface0x10013/live-v3 is NOW
+FLASHED: candidate hashes verified, exact flash/BIN equality, gain sector7
+unchanged, disabled-output boot/selftest/NV1.0/2500/CPU-fault checks passed.
+Only image sectors0/1/2 used. HEX
+`9883ebaf301395b9ac914aea85208c890857484dedfd1a3a112283aa59174488`.
+Archive:`outputs/checkpoints/hall-velocity-24v-2026-11-11/live-v3`.
+Matching20-variable viewer is loaded with10 s input/output scrolling plots,
+live gain/target edits, raw Hall speed and automatic-step control; no APPLY.
+
+`live_velocity_session.py prepare <archive> live-001` completed while OFF:
+target30,Kp0.15,Ki0.2,step target20,step disabled. Firmware mode6/60 s,
+2.5 A vector cap,1.9 V and existing guards. These gains remain UNSTABLE;
+the new image/live edits are not yet motor validated.
+
+Last physical state OFF; user has been asked to turn fixed24 V/3 A input ON,
+let power settle and press/release USER to arm at zero drive. Await that reply.
+Then run`live_velocity_session.py run <archive> live-001`, which verifies
+preflight, issues one START and records for up to60 s while GUI edits remain
+live. It renews expired MCP sessions without restarting capture. USER hold or
+STOP_SEQ stops; no re-arm for gain/target edits, only after an actual stop.
+Take disabled-output snapshot after it ends. COM3 untouched. All older live
+state paragraphs below are superseded; the preceding candidate is installed.
+
+## Active modular velocity-feedback work
+
+**LATEST: user requested a faster live input/output tuning workflow.** Stop
+the old six-second gain/re-arm sequence. New interface0x10013 is BUILT and
+software validated but **NOT FLASHED**; fresh EVM-OFF confirmation is pending.
+The actual MCU still runs0x10012. Its second+30 trial (Kp0.15/Ki0.2) stopped
+on reason11/fault2 with raw170.14 RPM, filtered61.45 RPM,14 Hall changes,
+zero source errors. Outputs were verified LOW; EVM last confirmed ON24 V/3 A.
+Do not reset/flash without the pending fresh OFF reply.
+
+Live candidate is archived at
+`outputs/checkpoints/hall-velocity-24v-2026-11-11/live-v3`, HEX SHA256
+`9883ebaf301395b9ac914aea85208c890857484dedfd1a3a112283aa59174488`.
+It accepts velocity Kp/Ki edits at1 kHz without APPLY/stop/re-arm, preserves
+effort where limits allow, rejects bad/reversed live requests without changing
+running gains, and accepts same-direction15..30 RPM input steps. Optional
+3 s repeating target/step input. Fixed60 s session,2.5 A vector cap/1.9 V,
+all existing current/ADC/nFAULT/60 RPM/stale/IRQ guards retained. Current PI
+and NV1/2500 unchanged. The tune is STILL UNSTABLE; no stable gains claimed.
+
+After OFF: run archived`flash_off_confirmed.py --confirmed-off`, exact/NV/boot
+checks, then`mcuviewer_project.py --velocity24 --elf <archived live ELF>`.
+Use`live_velocity_session.py prepare <archive> <label>` and, after one USER
+arm,`... run <archive> <label>`. The new20-slot GUI hides fixed safety fields
+and APPLY; gains/target/auto-step are direct controls,10 s scrolling speed
+input/output plus currents/raw Hall speed. See`LIVE_VELOCITY_TUNING.md`.
+All earlier live-state paragraphs below are historical. No COM3; source remains
+uncommitted after the already shipped1df0c0a baseline checkpoint.
+
+**Latest velocity state:** interface0x10012 (`startup-handoff-v2`) is flashed,
+HEX`49e0e5249510a190e63b0b26d4079a0cc6e84c88a0d15cf189db67de06fb141f`.
+Fresh OFF preceded flash; sectors0/1/2 only, exact BIN readback and unchanged
+gain sector verified. Q-only startup failed without Hall edges, so this image
+reuses the known D-axis trajectory, acquires speed, rotates the same current
+vector/current-PI integrators into the Hall frame and removes Id over1 s.
+Its first+30 RPM run ENTERED velocity PI, then stopped at60.63 RPM (reason11,
+fault2/flags3) with initial Kp0.025/Ki0.05. Twelve Hall changes, zero errors,
+IRQ28.92 us, no nFAULT events during motion. No stable velocity tune yet.
+
+Current supply is ON24 V/3 A input, outputs LOW and disarmed. Next candidate
+Kp0.15/Ki0.2/+30 RPM/2.5 A/1.9 V/6 s is applied (apply2/start1), awaiting
+fresh USER re-arm. Run`velocity-positive-002` with the matching apply label
+using`run_velocity_experiment.py`, then take disabled-output snapshot.
+Do not reset/flash while ON. All earlier live-stage notes below are historical.
+See`POSITION_VELOCITY_FEEDBACK.md` for the current architecture and guards.
+
+**Current live stage supersedes the earlier candidate description below.**
+The qualified-Hall2.5 A/1.9 V six-second D-axis check PASSED:49 transitions,
+zero capture/invalid/multibit errors, IRQ34.42 us, edge publishing2.17 us,
+normal user-observed motion. Three already-HIGH nFAULT IRQs were rejected;
+no active fault/current/ADC/timing stop. User confirmed OFF afterward.
+Plot/stats/raw ZIP:`bench/current-tuning/hall-feedback-qualified-2p5a-20261111.*`.
+The first hardware AF-capture experiment (interfaceF) had failed at5 A after
+1.28 s with raw stop3 and2019 capture errors. Both captures are preserved.
+Raw-current cause remains unproven; the lower-current success does not prove
+a5 A repair. A pending-capture/late-GPIO regression reproduced the source error.
+
+The source now **reuses the existing3-sample20 kHz qualifier** and leaves
+PB6/7/8 as GPIO inputs. TIM4 is a1 MHz CLOCK ONLY, with overflow interrupts;
+no raw capture IRQs or AF routing. All invalid transitions still latch errors.
+The modular acquisition/filter boundary remains available for future fast
+encoder interrupts or serial DMA completion. No floating-point computation
+is performed in the Hall event publisher.
+
+User explicitly set the velocity-current cap to **2.5 A**. The new isolated
+`repo-velocity-24v.elf` interface0x10011 is flashed/verified, saved gains1/2500
+intact, zero-output boot passed. Archive:
+`outputs/checkpoints/hall-velocity-24v-2026-11-11/torque-v1`, HEX SHA256
+`4d70c154abfeb215ba16efcdd5321c7308bd7ac7e51c18ae60c7bfe6daf05160`.
+It uses the existing velocity PI entry point without AKM friction feedforward,
+current PI/ADC/PWM and command gates. Mode5 is a0.5 s Q-current probe<=0.5 A,
+also limited to8 Hall changes. Mode6 is a6 s velocity trial, target±5..30 RPM,
+command cap2.5 A, voltage1.9 V. Candidate velocity gains0.025/0.05 are NOT tuned.
+Hall sector centers/interpolation are provisional from prior D-axis alignment;
+verify torque sign before closing velocity. Guards include60 RPM raw-speed
+stop, bounded1.5 s startup, missing/invalid feedback and3 ms stale-command stop11.
+Both direction/velocity modes require persisted current gains and USER arming.
+
+Current live state: user24 V/3 A INPUT ON, mode5/axis1/0.25 A/0.5 s/1.9 V
+applied while disarmed (apply1/start0). Awaiting USER arming for positive-Q
+direction check. **No velocity run yet. Do not reset/flash with power ON.**
+Use`run_velocity_experiment.py run <archive> torque-positive-025 --apply-label
+torque-positive-025`, then disabled-output snapshot with`run_hall_feedback.py`.
+Matching viewer:`tools/tuning/velocity-loop-24v.mcuv` (`--velocity24`).
+All upstream/tuning sanitizers, actual adapter gates, new module tests, full
+ARM builds and compiled Hall/fault/SPI/current-IRQ reason11 checks passed.
+COM3 untouched. Source changes after the baseline checkpoint are uncommitted.
+
+The completed grounding baseline is committed at`1df0c0a`, annotated tag
+`checkpoint/hall-24v-grounding-8us-2026-11-11`, branch/tag verified on Scott's
+origin. CI43140675994 passed. Recovery archive and source ZIP are recorded in
+`outputs/checkpoints/latest-hall-checkpoint.json`;126 file hashes verified.
+
+User selected initial **±30 RPM** velocity tuning and required modular sensors,
+filters, fast bounded interrupts, future quadrature/I2C/SSI/SPI encoders and
+maximum reuse. New uncommitted `position_feedback`/`hall_feedback` modules and
+TIM4 capture adapter are implemented; see`POSITION_VELOCITY_FEEDBACK.md`.
+The existing encoder's rolling window is shared without changing its normal
+integer output. Existing AKM observer is retained, not retuned for GEMS.
+
+New isolated`repo-hall-feedback-24v.elf`, interface0x1000F, only measures the
+known bounded six-second1..5 A D-axis trajectory. It preserves current gains
+and guards; rejects continuous drive/NV saves. Estimation/filtering is outside
+the capture ISR. `--feedback24` provides a20-slot measured-speed comparison.
+All builds, upstream/tuning sanitizer suites and compiled TIM4/fault/SPI checks
+pass. **New image not flashed/bench validated; no velocity loop is closed yet.**
+EVM last confirmed OFF, outputs disabled; no hardware touched during this work.
+Next obtain fresh OFF before flash/reset, verify exact image/saved1/2500/safe
+boot, manual edge capture then bounded speed comparison. Verify Hall angle and
+torque direction before closing the velocity loop. COM3 untouched.
 
 ## Completed 8 us / 5 A scope investigation, 2026-11-11
 
@@ -639,8 +1282,9 @@ ENABLE/INLs/MOE LOW. This final exact image has not had a powered retest.
 
 Get fresh EVM-power-OFF confirmation before any later programming or reset. USER
 physically arms at zero drive; a GUI command starts each
-experiment. Stop/fault requires USER rearming. Motor remains secured/unloaded,
-Hall leads disconnected. No encoder is currently available. COM3 is the user's
+experiment. Stop/fault requires USER rearming. During those trials the motor
+was secured and unloaded, with the Hall leads disconnected. Encoder data was
+unavailable for those runs. COM3 is the user's
 console; do not seize it. Wiring details are in
 `docs/STM32F411_DRV8353RS_INTEGRATION.md` and the bench guide.
 

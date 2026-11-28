@@ -119,3 +119,7 @@ current development branch, merge `upstream/jz-dev`, resolve with these profiles
 in mind, and run the checks above. Push the resulting branch to `origin`; keep a
 tag for each hardware-verified baseline. Do not merge upstream directly into a
 dirty bench checkout or force-push over the baseline tag.
+
+The velocity/observer bench image interface0x10018 adds a921600-baud text
+console and runtime bounded trajectory settings. Other profiles keep their
+existing serial configuration. See [serial commands](BENCH_SERIAL_COMMANDS.md).

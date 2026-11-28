@@ -379,6 +379,38 @@ under the stated 120-degree Hall assumption, not a universal sensor fault rule.
 This build does not resolve Hall supply/output compatibility. Establish that
 before powering sensors or making these additional wires with both boards off.
 
+## GEMS bench EM1 encoder wiring
+
+Connect the US Digital EM1-1-1250-I with both the Nucleo and EVM unpowered.
+Use the Nucleo's +5 V output and a shared ground. CN7-6 (E5V) is an external
+supply input. The encoder requires 4.5–5.5 V and draws up to 65 mA unloaded.
+[EM1 pinout and electrical specifications](https://www.usdigital.com/products/encoders/incremental/components/modules/em1/)
+[Nucleo power and connector tables](https://www.st.com/resource/en/user_manual/dm00105823-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf#page=59)
+
+| EM1 signal | EM1 pin | Nucleo header | STM32 function |
+|---|---:|---|---|
+| Ground | 1 | CN7-20 or CN6-6 | GND |
+| Index | 2 | CN10-25 | PB10 / TIM2_CH3 |
+| A | 3 | CN7-28 | PA0 / TIM2_CH1 |
+| Supply | 4 | CN7-18 or CN6-5 | +5 V output |
+| B | 5 | CN7-30 | PA1 / TIM2_CH2 |
+
+These signals can drive the powered STM32 directly in digital input mode
+with internal pulls disabled. At 3.3 V VDD, DS10314 Table 14 permits 5.5 V
+on both TC and FT inputs. PA0 is TC and PA1/PB10 are FT. ES0287 §2.2.14
+confirms PA0's 5 V tolerance outside Standby. Keep PA0 at or below VDD in
+Standby, and keep the MCU powered whenever the encoder drives the inputs.
+[STM32F411 operating conditions](https://www.st.com/resource/en/datasheet/stm32f411vc.pdf#page=63)
+[STM32F411 errata](https://www.st.com/resource/en/errata_sheet/es0287-stm32f411xcxe-device-errata-stmicroelectronics.pdf#page=11)
+
+PA0, PA1, and PB10 reset as floating inputs. GEMS image `0x10019` configures
+all three as TIM2 inputs with the internal pulls disabled. Earlier image
+`0x10018` leaves them as floating inputs, so wiring can precede the upgrade.
+[STM32F411 reference manual, §8.3.1 and §8.4](https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)
+
+See [encoder acquisition and first checks](POSITION_VELOCITY_FEEDBACK.md#gems-optical-encoder-reference)
+for the TIM2 configuration and hand-turn acceptance criteria.
+
 ## Stage 3 wiring: three-PWM, motor still disconnected
 
 ### Completed bench step: Nucleo-only scope test, November 6, 2026

@@ -1,0 +1,376 @@
+{
+  "format": "mcuviewer-project",
+  "schema_version": 3,
+  "app_version": "1.4.0",
+  "id": "150d5f02-dc50-4240-a9c8-7a8ed1c16935",
+  "elf": {
+    "path": "../../outputs/checkpoints/hall-observer-shadow-24v-2026-11-12/v3-serial/repo-velocity-24v.elf"
+  },
+  "viewer": {
+    "sample_frequency_hz": 100,
+    "viewport_width_ms": 60000.0,
+    "recorder_enabled": true,
+    "probe": {
+      "speed_khz": 1000,
+      "keep_connection": false
+    }
+  },
+  "trace": {
+    "channels": [
+      {
+        "name": "CH0"
+      },
+      {
+        "name": "CH1"
+      },
+      {
+        "name": "CH2"
+      },
+      {
+        "name": "CH3"
+      },
+      {
+        "name": "CH4"
+      },
+      {
+        "name": "CH5"
+      },
+      {
+        "name": "CH6"
+      },
+      {
+        "name": "CH7"
+      },
+      {
+        "name": "CH8"
+      },
+      {
+        "name": "CH9"
+      }
+    ]
+  },
+  "machine": {
+    "viewer_probe_serial": "066DFF514988525067173049"
+  },
+  "variables": [
+    {
+      "name": "g_feedback_command_rpm",
+      "address": "0x20000450",
+      "type": "f32"
+    },
+    {
+      "name": "g_feedback_observer_confidence",
+      "address": "0x200001E4",
+      "type": "f32"
+    },
+    {
+      "name": "g_feedback_observer_rpm",
+      "address": "0x200001EC",
+      "type": "f32"
+    },
+    {
+      "name": "g_feedback_raw_rpm",
+      "address": "0x2000044C",
+      "type": "f32"
+    },
+    {
+      "name": "g_feedback_rpm",
+      "address": "0x20000448",
+      "type": "f32"
+    },
+    {
+      "name": "g_tune_amplitude",
+      "address": "0x20000024",
+      "type": "f32",
+      "value_to_write": 2.5,
+      "write_limits": {
+        "enabled": true,
+        "min": 2.5,
+        "max": 2.5
+      }
+    },
+    {
+      "name": "g_tune_apply_seq",
+      "address": "0x20000568",
+      "type": "u32",
+      "value_to_write": 1.0
+    },
+    {
+      "name": "g_tune_axis",
+      "address": "0x20000028",
+      "type": "f32",
+      "write_limits": {
+        "enabled": true,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    {
+      "name": "g_tune_cross_current",
+      "address": "0x20000544",
+      "type": "f32"
+    },
+    {
+      "name": "g_tune_duration",
+      "address": "0x2000056C",
+      "type": "f32",
+      "value_to_write": 27.0,
+      "write_limits": {
+        "enabled": true,
+        "min": 3.0,
+        "max": 60.0
+      }
+    },
+    {
+      "name": "g_tune_measured",
+      "address": "0x20000548",
+      "type": "f32"
+    },
+    {
+      "name": "g_tune_mode",
+      "address": "0x2000002C",
+      "type": "f32",
+      "value_to_write": 8.0,
+      "write_limits": {
+        "enabled": true,
+        "min": 4.0,
+        "max": 8.0
+      }
+    },
+    {
+      "name": "g_tune_reason",
+      "address": "0x20000534",
+      "type": "u32"
+    },
+    {
+      "name": "g_tune_reference",
+      "address": "0x2000054C",
+      "type": "f32"
+    },
+    {
+      "name": "g_tune_saturated",
+      "address": "0x2000053C",
+      "type": "u32"
+    },
+    {
+      "name": "g_tune_start_seq",
+      "address": "0x20000564",
+      "type": "u32",
+      "value_to_write": 1.0
+    },
+    {
+      "name": "g_tune_state",
+      "address": "0x20000538",
+      "type": "u32"
+    },
+    {
+      "name": "g_tune_stop_seq",
+      "address": "0x20000560",
+      "type": "u32"
+    },
+    {
+      "name": "g_tune_voltage",
+      "address": "0x20000540",
+      "type": "f32"
+    },
+    {
+      "name": "g_tune_voltage_limit",
+      "address": "0x20000010",
+      "type": "f32",
+      "value_to_write": 1.9,
+      "write_limits": {
+        "enabled": true,
+        "min": 0.001,
+        "max": 1.9
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "20 kHz current step - five signals",
+      "acquisition": "recorder",
+      "recorder": {
+        "trigger": {
+          "enabled": true,
+          "source": "g_tune_reference",
+          "level": 0.25,
+          "pre_trigger_samples": 200
+        }
+      },
+      "plots": [
+        {
+          "name": "Control voltage (V) and saturation",
+          "series": [
+            {
+              "variable": "g_tune_saturated"
+            },
+            {
+              "variable": "g_tune_voltage"
+            }
+          ]
+        },
+        {
+          "name": "Step response (A)",
+          "series": [
+            {
+              "variable": "g_tune_cross_current"
+            },
+            {
+              "variable": "g_tune_measured"
+            },
+            {
+              "variable": "g_tune_reference"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Live current and controls",
+      "plots": [
+        {
+          "name": "Commanded and Hall speed (RPM)",
+          "series": [
+            {
+              "variable": "g_feedback_command_rpm"
+            },
+            {
+              "variable": "g_feedback_observer_rpm"
+            },
+            {
+              "variable": "g_feedback_rpm"
+            }
+          ]
+        },
+        {
+          "name": "Current (A)",
+          "series": [
+            {
+              "variable": "g_tune_cross_current"
+            },
+            {
+              "variable": "g_tune_measured"
+            },
+            {
+              "variable": "g_tune_reference"
+            }
+          ]
+        },
+        {
+          "name": "Live controls and session state",
+          "type": "bar",
+          "series": [
+            {
+              "variable": "g_tune_amplitude"
+            },
+            {
+              "variable": "g_tune_apply_seq"
+            },
+            {
+              "variable": "g_tune_axis"
+            },
+            {
+              "variable": "g_tune_duration"
+            },
+            {
+              "variable": "g_tune_mode"
+            },
+            {
+              "variable": "g_tune_reason"
+            },
+            {
+              "variable": "g_tune_start_seq"
+            },
+            {
+              "variable": "g_tune_state"
+            },
+            {
+              "variable": "g_tune_stop_seq"
+            },
+            {
+              "variable": "g_tune_voltage_limit"
+            }
+          ]
+        },
+        {
+          "name": "Observer confidence (heuristic)",
+          "series": [
+            {
+              "variable": "g_feedback_observer_confidence"
+            }
+          ]
+        },
+        {
+          "name": "Parameters and commands",
+          "type": "table",
+          "series": [
+            {
+              "variable": "g_feedback_command_rpm"
+            },
+            {
+              "variable": "g_feedback_observer_confidence"
+            },
+            {
+              "variable": "g_feedback_observer_rpm"
+            },
+            {
+              "variable": "g_feedback_raw_rpm"
+            },
+            {
+              "variable": "g_feedback_rpm"
+            },
+            {
+              "variable": "g_tune_amplitude"
+            },
+            {
+              "variable": "g_tune_apply_seq"
+            },
+            {
+              "variable": "g_tune_axis"
+            },
+            {
+              "variable": "g_tune_duration"
+            },
+            {
+              "variable": "g_tune_mode"
+            },
+            {
+              "variable": "g_tune_reason"
+            },
+            {
+              "variable": "g_tune_start_seq"
+            },
+            {
+              "variable": "g_tune_state"
+            },
+            {
+              "variable": "g_tune_stop_seq"
+            },
+            {
+              "variable": "g_tune_voltage_limit"
+            }
+          ]
+        },
+        {
+          "name": "Raw Hall speed (RPM)",
+          "series": [
+            {
+              "variable": "g_feedback_raw_rpm"
+            }
+          ]
+        },
+        {
+          "name": "Voltage (V) and saturation",
+          "series": [
+            {
+              "variable": "g_tune_saturated"
+            },
+            {
+              "variable": "g_tune_voltage"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
